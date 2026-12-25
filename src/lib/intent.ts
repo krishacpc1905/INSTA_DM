@@ -21,6 +21,21 @@ export function isUsable(resource: Resource): boolean {
 }
 
 /**
+ * Catch-all resources have a keyword starting with "*" ("*", "*santa", ...) and
+ * answer any comment. The rest of the keyword is just a name, so several reels
+ * can each have their own.
+ */
+export function isCatchAll(resource: Resource): boolean {
+  return normalize(resource.keyword).startsWith("*");
+}
+
+/** The catch-all to use when no keyword matched: a reel-specific one wins. */
+export function findCatchAll(resources: Resource[]): Resource | null {
+  const all = resources.filter(isCatchAll);
+  return all.find((r) => r.media_id) ?? all[0] ?? null;
+}
+
+/**
  * Find the resource a message refers to. Matches the whole text exactly first,
  * then looks for an embedded keyword — word-boundary for alphanumeric keywords,
  * substring for emoji/symbol keywords.

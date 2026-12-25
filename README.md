@@ -57,6 +57,7 @@ API). No Instagram login or scraping credentials are needed.
 | `npm run start` | Run the production build   |
 | `npm run lint`  | Lint the codebase          |
 | `npm run seed`  | Seed example resources     |
+| `npm run reels` | List reels and posts with their `media_id` (`npm run reels 10` for the 10 newest reels) |
 | `npm run purge` | Delete data past the retention window (7 days) |
 | `npm run delete-user -- <id>` | Erase one user's data |
 
@@ -106,7 +107,10 @@ verifies, parses, and hands each event to `handleEvent`.
    window (so repeated comments can't fan out into repeated DMs).
 4. Otherwise: deliver the resource in a single DM (randomized greeting + randomized delivery line),
    then post a randomized public comment reply (comments only).
-5. **Temporary failures** (database down, rate limits, network) are retried in the background for
+5. **Any comment:** a resource whose keyword starts with `*` (`*`, `*santa`, …) answers every
+   top-level comment that matches no other keyword, on the reel in `media_id` or everywhere if that is
+   empty. It never answers DMs or replies to comments.
+6. **Temporary failures** (database down, rate limits, network) are retried in the background for
    about 90 seconds. Meta is not asked to re-deliver, so an outage longer than that loses the event;
    it is reported in the server logs as `giving up on event`.
 

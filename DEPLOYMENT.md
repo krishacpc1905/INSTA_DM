@@ -9,7 +9,7 @@ The entire app runs on Vercel — there is no browser or background-worker depen
 
 1. Create a Supabase project.
 2. Open the SQL editor and run **every** file in [`supabase/migrations`](supabase/migrations) in
-   number order, `0001` to `0008`. Only `0002_retention.sql` may be skipped (it needs `pg_cron`; the
+   number order, `0001` to `0009`. Only `0002_retention.sql` may be skipped (it needs `pg_cron`; the
    daily Vercel job covers it). Without the others the bot won't answer comments.
 3. Grab the project URL and the **service role** key (Settings → API).
 4. Locally: copy `.env.example` to `.env.local`, fill in the Supabase values, then seed:

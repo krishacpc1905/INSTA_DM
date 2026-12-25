@@ -23,7 +23,7 @@ import {
   renderCannotDmReply,
   isBotReply,
 } from "@/lib/messages";
-import { isUsable, matchResource, normalize } from "@/lib/intent";
+import { findCatchAll, isCatchAll, isUsable, matchResource, normalize } from "@/lib/intent";
 import type { NormalizedEvent } from "@/types/webhook";
 import type { Resource } from "@/types/db";
 
@@ -154,7 +154,15 @@ async function route(event: NormalizedEvent, lastAttempt: boolean): Promise<Outc
     }
     return true;
   });
-  const resource = matchResource(event.text, applicable);
+  const keywordMatch = matchResource(
+    event.text,
+    applicable.filter((r) => !isCatchAll(r)),
+  );
+  // Catch-alls only answer top-level comments: never DMs (that would hijack every
+  // private conversation) and not replies, where people are talking to each other.
+  const resource =
+    keywordMatch ??
+    (event.type === "comment" && event.parentId === null ? findCatchAll(applicable) : null);
   if (!resource) {
     // IDs only: message and comment text is never logged.
     if (event.type === "comment") {
@@ -167,6 +175,8 @@ async function route(event: NormalizedEvent, lastAttempt: boolean): Promise<Outc
   // again. Send the "already received" note at most once per window, then go
   // silent so repeated comments can't fan out into repeated DMs.
   if (await hasRecentLog(igId, resource.keyword, "delivered", SPAM_WINDOW_MINUTES)) {
+    // With a catch-all the user didn't ask for anything, so a note would be noise.
+    if (isCatchAll(resource)) return "handled";
     return notifyDuplicateOnce(event, resource.keyword);
   }
 
@@ -252,7 +262,9 @@ async function deliverResource(
   // Then reply publicly — and only claim "check your DMs" if a DM really went
   // out. If it didn't, publicly ask them to DM us so they aren't silently lost —
   // unless our own setup is broken, when a DM from them wouldn't work either.
-  if (event.type === "comment" && event.commentId && failure !== "config") {
+  // A catch-all has no keyword they could DM us, so it stays silent on failure.
+  const canReply = sent || (failure !== "config" && !isCatchAll(resource));
+  if (event.type === "comment" && event.commentId && canReply) {
     const reply = sent ? randomCommentReply() : renderCannotDmReply(resource.keyword.trim());
     await safe(() => replyToComment(event.commentId as string, reply), "comment reply");
   }

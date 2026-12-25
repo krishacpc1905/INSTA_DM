@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx scripts/seed.ts",
+    "reels": "tsx scripts/list-reels.ts",
     "purge": "tsx scripts/purge-logs.ts",
     "delete-user": "tsx scripts/delete-user.ts"
   },
